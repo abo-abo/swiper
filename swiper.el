@@ -544,6 +544,12 @@ such as `scroll-conservatively' are set to a high value.")
   "A predicate that decides whether `line-move' or `forward-line' is used.
 Note that `line-move' can be very slow.")
 
+(defun swiper--line-move (arg &optional noerror)
+  "Like `line-move', but ignore `temporary-goal-column'.
+ARG and NOERROR are as in `line-move'."
+  (let ((temporary-goal-column 0))
+    (line-move arg noerror)))
+
 (defun swiper--candidates (&optional numbers-width)
   "Return a list of this buffer lines.
 
@@ -569,7 +575,7 @@ numbers; replaces calculating the width from buffer line count."
             (format "%%-%dd " swiper--width))
       (let ((line-number 1)
             (advancer (if swiper-use-visual-line
-                          (lambda (arg) (line-move arg t))
+                          (lambda (arg) (swiper--line-move arg t))
                         #'forward-line))
             candidates)
         (save-excursion
@@ -980,7 +986,7 @@ the face, window and priority of the overlay."
                           (eq (line-number-at-pos) num))
                   (goto-char swiper--point-min)
                   (if swiper-use-visual-line
-                      (line-move (1- num))
+                      (swiper--line-move (1- num))
                     (forward-line (1- num))))
                 (if (and (equal ivy-text "")
                          (<= (line-beginning-position)
@@ -1141,7 +1147,7 @@ WND, when specified is the window."
              swiper--point-min
            (point-min)))
         (funcall (if swiper-use-visual-line
-                     #'line-move
+                     #'swiper--line-move
                    #'forward-line)
                  ln)
         (when (and (re-search-forward re (line-end-position) t)
